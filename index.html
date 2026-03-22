@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="拆单器">
+    <meta name="theme-color" content="#0f0c29">
+    <title>日股拆单计算器</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #1a1a3e, #24243e);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 16px;
+            padding-top: env(safe-area-inset-top, 16px);
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+        }
+        .container { max-width: 480px; margin: 0 auto; }
+        .header {
+            text-align: center;
+            padding: 20px 0 12px;
+        }
+        .header h1 {
+            font-size: 26px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #ff6b6b, #ffa07a, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+        .header .sub {
+            font-size: 13px;
+            color: #8888aa;
+            letter-spacing: 1px;
+        }
+        .market-info {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .market-info .tag {
+            flex: 1;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: #aaa;
+            line-height: 1.5;
+        }
+        .market-info .tag strong {
+            color: #ffd700;
+            font-size: 13px;
+        }
+        .card {
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 14px;
+        }
+        .form-group { margin-bottom: 14px; }
+        .form-group:last-child { margin-bottom: 0; }
+        label {
+            display: block;
+            font-size: 12px;
+            color: #8888aa;
+            margin-bottom: 6px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        input[type="time"], input[type="number"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid rgba(255,255,255,0.15);
+            border-radius: 10px;
+            font-size: 18px;
+            color: #fff;
+            background: rgba(255,255,255,0.05);
+            -webkit-appearance: none;
+            appearance: none;
+            transition: all 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #ffd700;
+            background: rgba(255,215,0,0.05);
+            box-shadow: 0 0 0 3px rgba(255,215,0,0.1);
+        }
+        input::placeholder { color: #555; }
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.7);
+        }
+        .row { display: flex; gap: 10px; }
+        .row .form-group { flex: 1; }
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #1a1a2e;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+        }
+        .btn:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+        .stats-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .stat-item {
+            flex: 1;
+            background: rgba(255,215,0,0.08);
+            border: 1px solid rgba(255,215,0,0.15);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+        }
+        .stat-item .stat-val {
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffd700;
+        }
+        .stat-item .stat-label {
+            font-size: 11px;
+            color: #8888aa;
+            margin-top: 2px;
+        }
+        .result-table { width: 100%; }
+        .result-header {
+            display: flex;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 11px;
+            color: #8888aa;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .result-row {
+            display: flex;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            transition: background 0.2s;
+        }
+        .result-row:last-child { border-bottom: none; }
+        .col-num { width: 36px; text-align: center; }
+        .col-time { flex: 1; text-align: center; }
+        .col-shares { width: 90px; text-align: right; }
+        .result-row .col-num {
+            font-weight: 700;
+            color: #ffd700;
+            font-size: 14px;
+        }
+        .time-pair {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            align-items: center;
+        }
+        .time-hkt {
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.5px;
+        }
+        .time-hkt .hkt-tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: #6bafff;
+            margin-left: 3px;
+            vertical-align: middle;
+        }
+        .time-jst {
+            font-size: 11px;
+            color: #666;
+            font-weight: 400;
+        }
+        .time-jst .jst-tag {
+            font-size: 10px;
+            color: #555;
+        }
+        .result-row .col-shares {
+            font-weight: 700;
+            font-size: 15px;
+            color: #fff;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 2px solid rgba(255,215,0,0.25);
+        }
+        .summary-row .total-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #aaa;
+        }
+        .summary-row .total-val {
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffd700;
+        }
+        .error-msg {
+            text-align: center;
+            padding: 20px;
+            color: #ff6b6b;
+            font-size: 15px;
+        }
+        .note {
+            text-align: center;
+            font-size: 11px;
+            color: #666;
+            margin-top: 14px;
+            line-height: 1.6;
+        }
+        @media (max-width: 380px) {
+            body { padding: 10px; }
+            .card { padding: 14px; }
+            input[type="time"], input[type="number"] { font-size: 16px; padding: 10px 12px; }
+            .time-hkt { font-size: 16px; }
+        }
+    </style>
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%231a1a3e' width='100' height='100' rx='20'/><text y='68' x='50' text-anchor='middle' font-size='55'>🇯🇵</text></svg>">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🇯🇵 日股拆单计算器</h1>
+            <div class="sub">TWAP ORDER SPLITTER</div>
+        </div>
+
+        <div class="market-info">
+            <div class="tag">🌅 上午场<br><strong>08:00-10:30</strong><br>HKT</div>
+            <div class="tag">🍱 午休<br><strong>10:30-11:30</strong><br>HKT</div>
+            <div class="tag">🌇 下午场<br><strong>11:30-14:30</strong><br>HKT</div>
+        </div>
+
+        <div class="card">
+            <div class="row">
+                <div class="form-group">
+                    <label>⏰ 开始时间 (HKT)</label>
+                    <input type="time" id="startTime" value="08:00">
+                </div>
+                <div class="form-group">
+                    <label>🏁 结束时间 (HKT)</label>
+                    <input type="time" id="endTime" value="14:30">
+                </div>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>📦 总股数</label>
+                    <input type="number" id="totalShares" placeholder="10000" min="1" inputmode="numeric">
+                </div>
+                <div class="form-group">
+                    <label>✂️ 拆单数量</label>
+                    <input type="number" id="splitCount" placeholder="5" min="1" inputmode="numeric">
+                </div>
+            </div>
+        </div>
+
+        <button class="btn" onclick="calculate()">⚡ 计算拆单方案</button>
+
+        <div id="results"></div>
+
+        <div class="note">
+            交易时间基于 TSE 东京证券交易所 (2024年11月起)<br>
+            JST = HKT + 1小时 &nbsp;|&nbsp; 收盘 15:30 JST / 14:30 HKT
+        </div>
+    </div>
+
+    <script>
+        const AM_OPEN = 8 * 60;
+        const AM_CLOSE = 10 * 60 + 30;
+        const PM_OPEN = 11 * 60 + 30;
+        const PM_CLOSE = 14 * 60 + 30;
+
+        const AM_DURATION = AM_CLOSE - AM_OPEN;
+        const PM_DURATION = PM_CLOSE - PM_OPEN;
+        const TOTAL_TRADING = AM_DURATION + PM_DURATION;
+
+        function setDefaults() {
+            try {
+                const now = new Date();
+                const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+                const hktMs = utcMs + 8 * 3600000;
+                const hkt = new Date(hktMs);
+                const hktHour = hkt.getHours();
+                const hktMin = hkt.getMinutes();
+                const hktClock = hktHour * 60 + hktMin;
+
+                if (hktClock >= AM_OPEN && hktClock < PM_CLOSE) {
+                    document.getElementById('startTime').value =
+                        String(hktHour).padStart(2, '0') + ':' + String(hktMin).padStart(2, '0');
+                }
+            } catch(e) {}
+        }
+
+        function clockToTrading(cm) {
+            if (cm <= AM_OPEN) return 0;
+            if (cm <= AM_CLOSE) return cm - AM_OPEN;
+            if (cm <= PM_OPEN) return AM_DURATION;
+            if (cm <= PM_CLOSE) return AM_DURATION + (cm - PM_OPEN);
+            return TOTAL_TRADING;
+        }
+
+        function tradingToClock(tm) {
+            tm = Math.max(0, Math.min(TOTAL_TRADING, tm));
+            if (tm <= AM_DURATION) return AM_OPEN + tm;
+            return PM_OPEN + (tm - AM_DURATION);
+        }
+
+        function formatTime(minutes) {
+            let h = Math.floor(minutes / 60);
+            let m = Math.round(minutes % 60);
+            if (m === 60) { h++; m = 0; }
+            return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+        }
+
+        function parseTime(timeStr) {
+            const parts = timeStr.split(':');
+            return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+        }
+
+        function formatShares(n) {
+            return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+
+        function calculate() {
+            const startStr = document.getElementById('startTime').value;
+            const endStr = document.getElementById('endTime').value;
+            const totalShares = parseInt(document.getElementById('totalShares').value);
+            const splitCount = parseInt(document.getElementById('splitCount').value);
+            const resultsDiv = document.getElementById('results');
+
+            if (!startStr || !endStr) {
+                resultsDiv.innerHTML = '<div class="card" style="margin-top:14px"><div class="error-msg">请输入开始和结束时间</div></div>';
+                return;
+            }
+            if (!totalShares || totalShares <= 0) {
+                resultsDiv.innerHTML = '<div class="card" style="margin-top:14px"><div class="error-msg">请输入有效的总股数</div></div>';
+                return;
+            }
+            if (!splitCount || splitCount <= 0) {
+                resultsDiv.innerHTML = '<div class="card" style="margin-top:14px"><div class="error-msg">请输入有效的拆单数量</div></div>';
+                return;
+            }
+            if (splitCount > totalShares) {
+                resultsDiv.innerHTML = '<div class="card" style="margin-top:14px"><div class="error-msg">拆单数量不能大于总股数</div></div>';
+                return;
+            }
+
+            const startClock = parseTime(startStr);
+            const endClock = parseTime(endStr);
+
+            if (startClock >= endClock) {
+                resultsDiv.innerHTML = '<div class="card" style="margin-top:14px"><div class="error-msg">结束时间必须晚于开始时间</div></div>';
+                return;
+            }
+
+            let startTM = clockToTrading(startClock);
+            let endTM = clockToTrading(endClock);
+
+            if (startTM >= TOTAL_TRADING) {
+                resultsDiv.innerHTML = '<div class="card" style="margin-top:14px"><div class="error-msg">开始时间已超过收盘 (14:30 HKT)</div></div>';
+                return;
+            }
+            if (endTM <= 0) {
+                resultsDiv.innerHTML = '<div class="card" style="margin-top:14px"><div class="error-msg">结束时间早于开盘 (08:00 HKT)</div></div>';
+                return;
+            }
+
+            startTM = Math.max(0, startTM);
+            endTM = Math.min(TOTAL_TRADING, endTM);
+
+            if (startTM >= endTM) {
+                resultsDiv.innerHTML = '<div class="card" style="margin-top:14px"><div class="error-msg">有效交易时间不足，请调整时间</div></div>';
+                return;
+            }
+
+            const availableMinutes = endTM - startTM;
+            const interval = splitCount > 1 ? availableMinutes / (splitCount - 1) : 0;
+            const baseShares = Math.floor(totalShares / splitCount);
+            const remainder = totalShares % splitCount;
+
+            const orders = [];
+            for (let i = 0; i < splitCount; i++) {
+                let tm;
+                if (splitCount === 1) {
+                    tm = startTM;
+                } else {
+                    tm = startTM + interval * i;
+                }
+                tm = Math.round(tm);
+
+                const clockMin = tradingToClock(tm);
+                const jstMin = clockMin + 60;
+                const shares = baseShares + (i < remainder ? 1 : 0);
+
+                orders.push({
+                    num: i + 1,
+                    hkt: formatTime(clockMin),
+                    jst: formatTime(jstMin),
+                    shares: shares
+                });
+            }
+
+            let html = '<div class="stats-bar" style="margin-top:14px">';
+            html += '<div class="stat-item"><div class="stat-val">' + Math.round(availableMinutes) + '</div><div class="stat-label">有效交易分钟</div></div>';
+            html += '<div class="stat-item"><div class="stat-val">' + (splitCount > 1 ? interval.toFixed(1) : '-') + '</div><div class="stat-label">间隔 (分钟)</div></div>';
+            html += '<div class="stat-item"><div class="stat-val">' + splitCount + '</div><div class="stat-label">总单数</div></div>';
+            html += '</div>';
+
+            html += '<div class="card">';
+            html += '<div class="result-header">';
+            html += '<div class="col-num">#</div>';
+            html += '<div class="col-time">下单时间</div>';
+            html += '<div class="col-shares">股数</div>';
+            html += '</div>';
+
+            let totalCheck = 0;
+            orders.forEach(order => {
+                totalCheck += order.shares;
+
+                html += '<div class="result-row">';
+                html += '<div class="col-num">' + order.num + '</div>';
+                html += '<div class="col-time"><div class="time-pair">';
+                html += '<div class="time-hkt">' + order.hkt + ' <span class="hkt-tag">HKT</span></div>';
+                html += '<div class="time-jst">' + order.jst + ' <span class="jst-tag">JST</span></div>';
+                html += '</div></div>';
+                html += '<div class="col-shares">' + formatShares(order.shares) + '</div>';
+                html += '</div>';
+            });
+
+            html += '<div class="summary-row">';
+            html += '<div class="total-label">合计</div>';
+            html += '<div class="total-val">' + formatShares(totalCheck) + ' 股</div>';
+            html += '</div>';
+            html += '</div>';
+
+            resultsDiv.innerHTML = html;
+        }
+
+        setDefaults();
+
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') { e.preventDefault(); calculate(); }
+            });
+        });
+    </script>
+</body>
+</html>
